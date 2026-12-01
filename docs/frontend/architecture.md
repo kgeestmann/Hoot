@@ -82,6 +82,10 @@ The rules these follow:
 - The sign-in is a link to `/auth/github/login` (a full page navigation), not an API call.
 - `layout/load-error` turns an error into a message that says whether Hoot's server or GitHub failed.
 
+## Content-Security-Policy
+
+In production Caddy serves the app with a strict CSP ([security.md](../security.md#security-headers)): scripts, styles, fonts and requests only from the own origin, and no inline scripts. That is why the production configuration in `angular.json` sets `inlineCritical: false`; Angular's critical-CSS inlining would add an inline script that the CSP blocks, leaving the app unstyled. Keep `index.html` free of inline scripts and `on…` attributes, and load nothing from other origins. `ng serve` and the demo don't send the CSP, so check a change like that in the Docker setup.
+
 ## Demo mode
 
 `npm run demo` serves the `demo` build configuration. It swaps `demo/demo-interceptors.ts` (an empty list) for `demo/demo-interceptors.demo.ts` via `fileReplacements` in `angular.json`, which adds `demo/demo-backend.ts`: an interceptor that answers every backend route from `demo/demo-data.ts`. Normal builds contain none of it.
