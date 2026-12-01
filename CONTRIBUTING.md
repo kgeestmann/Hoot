@@ -64,4 +64,10 @@ Docs change in the same PR as the code they describe. [CLAUDE.md](CLAUDE.md#wher
 
 ## Reviews
 
-The `claude-code-review` workflow reviews each PR automatically; GitHub Copilot reviews too when it is enabled. For an on-demand review or a question, write `@claude` in a PR or issue comment. The automatic review skips PRs that change `.github/workflows/claude*.yml` (the action only runs when the workflow matches `main`) and PRs it has already commented on.
+The `claude-code-review` workflow reviews each PR automatically; GitHub Copilot reviews too when it is enabled. For an on-demand review or a question, write `@claude` in a PR or issue comment. The automatic review skips PRs that change `.github/workflows/claude*.yml` (the action only runs when the workflow matches `main`), PRs it has already commented on, and Dependabot's PRs (they get no repository secrets).
+
+## Dependency updates
+
+Dependabot (`.github/dependabot.yml`) opens PRs without an issue: right away for a security alert, and weekly for new versions of the pip, npm and GitHub Actions dependencies. Minor and patch updates come grouped per ecosystem, and the Angular packages always come together. The PRs carry the `dependencies` label and the area.
+
+Merge one once the `backend` and `frontend` checks pass. For a major update, read the release notes first; an Angular major usually needs `ng update` on a branch of its own, so close Dependabot's PR and open an issue for it.

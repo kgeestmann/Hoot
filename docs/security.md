@@ -40,6 +40,10 @@ Only the origins in `CORS_ORIGINS` may call the API with credentials. The fronte
 - The sidebar shows the login's initial instead of the GitHub avatar, which would load from GitHub's servers.
 - The team view has no metrics per person: [specs/team-view.md](specs/team-view.md).
 
+## Dependencies
+
+Dependabot alerts are on for the repository: GitHub reports known vulnerabilities in the backend's and frontend's dependencies and in the workflows' actions, and Dependabot opens a pull request with the fixed version. It also proposes new versions weekly (`.github/dependabot.yml`, handled as described in [CONTRIBUTING.md](../CONTRIBUTING.md#dependency-updates)). To check by hand, run `pip-audit -r backend/requirements.txt` in the repo root (`pip install pip-audit` first) and `npm audit` in `frontend/`.
+
 ## Secrets in the repo
 
 `.env` is gitignored and must never be committed. `.env.example` holds placeholders only. Every secret comes from the environment; nothing is hard-coded.

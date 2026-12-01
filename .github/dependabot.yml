@@ -1,0 +1,42 @@
+# Weekly version updates; security updates come on their own as soon as an alert is raised.
+# How to handle these pull requests: CONTRIBUTING.md, "Dependency updates".
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+    labels: [dependencies, backend]
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+    labels: [dependencies, frontend]
+    groups:
+      # Angular's packages only work at the same version, so they move together, majors included.
+      angular:
+        patterns: ["@angular/*", "@angular-devkit/*"]
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+    labels: [dependencies]
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
