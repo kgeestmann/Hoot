@@ -1,3 +1,5 @@
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -81,6 +83,22 @@ def test_logout_with_an_invalid_token_changes_nothing(client, user):
     assert log_out(client, "not-a-jwt").status_code == 204
     assert generation(user["id"]) == 0
     assert stored_user(user["id"]).github_access_token is not None
+
+
+def test_simultaneous_logouts_all_count(client, user):
+    logouts = 8
+    start = threading.Barrier(logouts)
+
+    def advance():
+        with SessionLocal() as db:
+            start.wait()
+            session_generations.advance(db, user["id"])
+
+    with ThreadPoolExecutor(max_workers=logouts) as pool:
+        for result in [pool.submit(advance) for _ in range(logouts)]:
+            result.result()
+
+    assert generation(user["id"]) == logouts
 
 
 def test_a_session_of_the_current_generation_is_accepted(client, user):
