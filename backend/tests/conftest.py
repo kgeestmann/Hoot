@@ -10,6 +10,7 @@ os.environ["SECRET_KEY"] = "test-secret-key-for-the-backend-tests"
 os.environ["DATABASE_URL"] = f"sqlite:///{Path(tempfile.mkdtemp(), 'test.db').as_posix()}"
 # The test client talks plain http://testserver and would not send a Secure cookie back.
 os.environ["COOKIE_SECURE"] = "false"
+os.environ["API_DOCS"] = "true"
 os.environ["GITHUB_CLIENT_ID"] = "test-client-id"
 os.environ["GITHUB_CLIENT_SECRET"] = "test-client-secret"
 os.environ["GITHUB_APP_SLUG"] = "hoot-test"
