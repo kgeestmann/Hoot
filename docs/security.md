@@ -36,6 +36,16 @@ Logging out ends the session on the server, not only in the browser: it moves th
 
 Only the origins in `CORS_ORIGINS` may call the API with credentials. The frontend and backend must be the same site (`localhost`, not `127.0.0.1`) for the cookie to be sent.
 
+## Security headers
+
+Caddy (`deploy/Caddyfile`) sends HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, a `Referrer-Policy` and a Content-Security-Policy with every response. The CSP lets the page load scripts, styles, fonts, images and API calls only from its own origin, and no plugins, frames or foreign form targets. Should an XSS ever slip through Angular's escaping, the injected code can't load more code from elsewhere or send data to another server.
+
+- `script-src 'self'` allows no inline scripts. The production build therefore turns off Angular's critical-CSS inlining (`inlineCritical: false` in `frontend/angular.json`), which would otherwise add an inline script that switches the stylesheet on.
+- `style-src` also allows `'unsafe-inline'`, because Angular Material adds `<style>` elements at runtime. Inline styles can't run code.
+- Signing in is a link to `/api/auth/github/login`, a navigation that the CSP doesn't restrict, so the redirect to GitHub keeps working.
+
+A new external source (a CDN, an analytics script, images from GitHub) is blocked until the CSP allows it, which is intended: see "Privacy" below.
+
 ## Request size
 
 FastAPI reads a request's whole body before it checks the session, so a body of any size would end up in memory, even without signing in. `body_limit.py` reads the body first and answers `413` once it grows past 256 KiB. A larger `Content-Length` is refused without reading anything, and bodies without one are counted as they arrive. In the Docker setup Caddy applies the same limit before the request reaches the backend. The largest body the frontend sends, the overview filters at their limits, is about 130 KB.
