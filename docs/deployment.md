@@ -17,7 +17,7 @@ Two containers from `docker-compose.yml`:
 | Service | Image | Does |
 | --- | --- | --- |
 | `web` | `frontend/Dockerfile`: builds the frontend with Node, serves it with Caddy | HTTPS (certificates from Let's Encrypt, renewed by itself), the frontend at `/`, everything under `/api/` passed to the backend with the prefix stripped, request bodies there limited to 256 KiB (`deploy/Caddyfile`) |
-| `backend` | `backend/Dockerfile`: Python with the backend | The API, run with `ROOT_PATH=/api` so its cookie paths and `/api/docs` include the prefix; the database on the `hoot-data` volume |
+| `backend` | `backend/Dockerfile`: Python with the backend | The API, run with `ROOT_PATH=/api` so its cookie paths include the prefix, and with `API_DOCS=false`, so there is no API reference at `/api/docs`; the database on the `hoot-data` volume |
 
 Frontend and backend share one origin, so the session cookie works without extra setup and the browser makes no cross-origin requests. The production build of the frontend calls `/api` (`frontend/src/app/api.production.ts`).
 

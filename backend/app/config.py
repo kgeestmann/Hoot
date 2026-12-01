@@ -62,6 +62,9 @@ CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:4200,http://127.0.0.1
 # Chrome, Edge and Firefox accept Secure cookies on http://localhost, so this stays on in
 # development too. Safari doesn't; set COOKIE_SECURE=false there.
 COOKIE_SECURE = read_bool("COOKIE_SECURE", default=True)
+# FastAPI's API reference (/docs, /redoc, /openapi.json). docker-compose.yml turns it off: it lists
+# every route to anyone, and its pages load their scripts from a CDN.
+API_DOCS = read_bool("API_DOCS", default=True)
 
 # GitHub App credentials and URLs for the OAuth sign-in.
 GITHUB_CLIENT_ID = read_required("GITHUB_CLIENT_ID")
