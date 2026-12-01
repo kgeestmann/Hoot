@@ -44,6 +44,7 @@ FastAPI reads a request's whole body before it checks the session, so a body of 
 
 - **No third-party requests from the frontend:** fonts (Roboto via `@fontsource`) and icons (Material Symbols as SVG paths in `icons.ts`) are self-hosted. Loading them from Google's CDN would send every visitor's IP address to Google.
 - The sidebar shows the login's initial instead of the GitHub avatar, which would load from GitHub's servers.
+- FastAPI's API reference (`/docs`) loads its scripts from a CDN and lists every route to anyone. The Docker setup turns it off (`API_DOCS=false`); it is only meant for local development.
 - The team view has no metrics per person: [specs/team-view.md](specs/team-view.md).
 
 ## Dependencies

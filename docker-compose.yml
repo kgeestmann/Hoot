@@ -9,6 +9,7 @@ services:
     environment:
       ROOT_PATH: /api
       DATABASE_URL: sqlite:////data/hoot.db
+      API_DOCS: "false"
     volumes:
       - hoot-data:/data
     restart: unless-stopped
