@@ -18,6 +18,7 @@ FastAPI, SQLAlchemy on SQLite, Pydantic v2, PyJWT, httpx (calls to GitHub), cryp
 | `schemas.py` | Pydantic models for every response and request body. |
 | `github.py` | The HTTP calls to GitHub: authorize URL with PKCE, code exchange, token refresh, user, installations, GraphQL. Raises `GitHubError` (and `GitHubTokenRejected` for a 401). |
 | `github_tokens.py` | `call_as_user`: runs a GitHub call with the user's token, refreshing it when needed under a per-user lock; raises `SignInRequired` when the tokens can't be renewed. `store_tokens` stores a token pair encrypted. |
+| `session_generations.py` | The user's session generation: `current` for new and checked session tokens, `advance` on logout, which ends all earlier sessions. |
 | `crypto.py` | `encrypt_token` / `decrypt_token` (Fernet, `TOKEN_ENCRYPTION_KEY`). |
 | `overview.py` | The GraphQL searches behind `/overview`, the shared item fragment and the helpers that turn GitHub's nodes into items (CI state, checks, reviewers). |
 | `lists.py` | One list page by page (`/lists/{name}`), reusing `overview.py`'s searches and item helpers. |

@@ -41,19 +41,20 @@ sequenceDiagram
     BE-->>FE: { id, login }
 ```
 
-If the user cancels on GitHub or the exchange fails, the callback redirects to `FRONTEND_URL/login?error=github` without a session. Logout (`POST /logout`) deletes the cookie.
+If the user cancels on GitHub or the exchange fails, the callback redirects to `FRONTEND_URL/login?error=github` without a session. Logout (`POST /logout`) ends all of the user's sessions (see below), deletes their stored GitHub tokens and the cookie.
 
 ## Session
 
-- The JWT holds `sub` (the user id as a string), `auth_time` (the time of the sign-in) and `exp`.
-- `get_current_user` reads only the cookie (an `Authorization` header is not accepted), decodes it, rejects sessions older than `SESSION_MAX_DAYS` since `auth_time`, and loads the user.
-- **Sliding session:** when less than half of `ACCESS_TOKEN_EXPIRE_MINUTES` is left, the response sets a fresh cookie with the same `auth_time`. An active user stays signed in; a session still ends `SESSION_MAX_DAYS` after signing in.
+- The JWT holds `sub` (the user id as a string), `auth_time` (the time of the sign-in), `gen` (the user's session generation at sign-in) and `exp`.
+- `get_current_user` reads only the cookie (an `Authorization` header is not accepted), decodes it, rejects sessions older than `SESSION_MAX_DAYS` since `auth_time` and sessions from an earlier generation, and loads the user.
+- **Logout everywhere:** a logout moves the user to the next session generation (`session_generations.py`), so every earlier token stops working, on every device and also as a copied cookie. A token without `gen` counts as generation 0.
+- **Sliding session:** when less than half of `ACCESS_TOKEN_EXPIRE_MINUTES` is left, the response sets a fresh cookie with the same `auth_time` and `gen`. An active user stays signed in; a session still ends `SESSION_MAX_DAYS` after signing in.
 - In the frontend, `services/session-interceptor.ts` sends every backend request with credentials, and a `401` during an active session clears it and opens `/login`.
 
 Example payload:
 
 ```json
-{ "sub": "1", "auth_time": 1709996400, "exp": 1710000000 }
+{ "sub": "1", "auth_time": 1709996400, "gen": 0, "exp": 1710000000 }
 ```
 
 ## Calls to GitHub on the user's behalf
@@ -100,6 +101,10 @@ There are no migrations: tables are created with `Base.metadata.create_all` on i
 | `github_access_token_expires_at` | Unix timestamp, or empty if it doesn't expire |
 | `github_refresh_token` | Encrypted refresh token, if GitHub issued one |
 | `github_refresh_token_expires_at` | Unix timestamp |
+
+| Table | Columns | Holds |
+| --- | --- | --- |
+| `session_generations` | `user_id`, `generation` | How often the user logged out; session JWTs with a smaller `gen` are rejected. No row means generation 0. |
 
 The overview filters, one row per entry:
 

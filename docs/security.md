@@ -30,6 +30,8 @@ Signing in is delegated to GitHub; Hoot stores no passwords. It also keeps no co
 
 Sessions end after `ACCESS_TOKEN_EXPIRE_MINUTES` without requests, and at the latest `SESSION_MAX_DAYS` after signing in. The frontend never stores a token, in `localStorage` or anywhere else.
 
+Logging out ends the session on the server, not only in the browser: it moves the user to the next session generation, so every session token issued before, including a copied cookie and the sessions on other devices, is rejected from then on. It also deletes the user's stored GitHub tokens. A logout with an invalid or already ended session only deletes the cookie, so an old stolen token can't be used to log the user out.
+
 ## CORS
 
 Only the origins in `CORS_ORIGINS` may call the API with credentials. The frontend and backend must be the same site (`localhost`, not `127.0.0.1`) for the cookie to be sent.

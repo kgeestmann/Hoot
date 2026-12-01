@@ -88,6 +88,12 @@ def _refresh(db: Session, client: httpx.Client, user: models.User, stale_token: 
         db.commit()
 
 
+def forget_tokens(db: Session, user: models.User) -> None:
+    """Delete the user's GitHub tokens, after any refresh of them that is under way."""
+    with _lock_for(user.id):
+        _forget_tokens(db, user)
+
+
 def _forget_tokens_unless_replaced(db: Session, user: models.User, rejected_token: str) -> None:
     """Forget the tokens after GitHub rejected a fresh one, unless another request replaced it."""
     with _lock_for(user.id):

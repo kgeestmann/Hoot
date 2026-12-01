@@ -45,7 +45,7 @@ If the user cancelled on GitHub or GitHub rejected the code, it redirects to `FR
 
 ## Logout
 
-`POST /logout` deletes the session cookie and returns `204 No Content`, also when nobody was signed in.
+`POST /logout` ends every session of the user (on all devices), deletes their stored GitHub tokens and the session cookie, and returns `204 No Content`. Without a valid session it only deletes the cookie, also with `204`.
 
 ## Profile
 

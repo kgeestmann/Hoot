@@ -129,6 +129,17 @@ def test_logout_ends_the_session(client, fake_github):
     assert client.get("/profile").status_code == 401
 
 
+def test_signing_in_again_after_logout_works(client, fake_github):
+    first_session = sign_in(client).cookies[SESSION_COOKIE_NAME]
+    client.post("/logout")
+
+    sign_in(client)
+
+    assert client.get("/profile").status_code == 200
+    client.cookies.set(SESSION_COOKIE_NAME, first_session)
+    assert client.get("/profile").status_code == 401
+
+
 def test_callback_exchanges_the_code_with_secret_and_pkce_verifier(client, fake_github):
     _, query = start_sign_in(client)
     verifier = oauth_cookie_claims(client)["verifier"]
