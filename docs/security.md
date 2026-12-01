@@ -34,6 +34,10 @@ Sessions end after `ACCESS_TOKEN_EXPIRE_MINUTES` without requests, and at the la
 
 Only the origins in `CORS_ORIGINS` may call the API with credentials. The frontend and backend must be the same site (`localhost`, not `127.0.0.1`) for the cookie to be sent.
 
+## Request size
+
+FastAPI reads a request's whole body before it checks the session, so a body of any size would end up in memory, even without signing in. `body_limit.py` reads the body first and answers `413` once it grows past 256 KiB. A larger `Content-Length` is refused without reading anything, and bodies without one are counted as they arrive. In the Docker setup Caddy applies the same limit before the request reaches the backend. The largest body the frontend sends, the overview filters at their limits, is about 130 KB.
+
 ## Privacy
 
 - **No third-party requests from the frontend:** fonts (Roboto via `@fontsource`) and icons (Material Symbols as SVG paths in `icons.ts`) are self-hosted. Loading them from Google's CDN would send every visitor's IP address to Google.

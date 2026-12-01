@@ -2,7 +2,7 @@
 
 The backend's routes and what they return. With the backend running, FastAPI's built-in reference (every schema, try-it-out) is at `http://localhost:8000/docs`. The Pydantic models are in `backend/app/schemas.py`.
 
-All routes except the first four need a valid session cookie (`hoot_session`) and answer `401` without one. Routes that ask GitHub answer:
+All routes except the first four need a valid session cookie (`hoot_session`) and answer `401` without one. Every route answers `413` to a request body over 256 KiB, before the session is checked. Routes that ask GitHub answer:
 
 - `401` and clear the session cookie when the user's GitHub tokens can't be renewed ([architecture.md](architecture.md#calls-to-github-on-the-users-behalf))
 - `502` when GitHub can't be reached or answers with an error
