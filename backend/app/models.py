@@ -16,6 +16,18 @@ class User(Base):
     github_refresh_token_expires_at = Column(Integer)
 
 
+class SessionGeneration(Base):
+    """How often the user logged out; session JWTs from an earlier generation are rejected.
+
+    A table of its own instead of a column on `users`, so existing databases need no ALTER.
+    """
+
+    __tablename__ = "session_generations"
+
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    generation = Column(Integer, nullable=False)
+
+
 class HiddenScope(Base):
     """An owner ("octo-org") or repository ("octo-org/hoot") the user hid from the overview."""
 

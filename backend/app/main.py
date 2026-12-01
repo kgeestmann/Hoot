@@ -32,6 +32,7 @@ from . import (
     overview,
     overview_filters,
     schemas,
+    session_generations,
 )
 from .config import (
     ACCESS_TOKEN_EXPIRE_MINUTES,
@@ -140,8 +141,41 @@ def renew_session_if_half_over(response: Response, claims: dict) -> None:
     """Give an active session a fresh cookie once half of its idle time has passed."""
     seconds_left = claims["exp"] - datetime.now(timezone.utc).timestamp()
     if seconds_left < ACCESS_TOKEN_EXPIRE_MINUTES * 60 / 2:
-        token = create_access_token(data={"sub": claims["sub"], "auth_time": claims["auth_time"]})
+        token = create_access_token(
+            data={"sub": claims["sub"], "auth_time": claims["auth_time"], "gen": claims.get("gen", 0)}
+        )
         set_session_cookie(response, token)
+
+
+def active_session(db: Session, token: str | None) -> tuple[models.User, dict] | None:
+    """Return the user and claims of a valid session token, or None.
+
+    Rejects tokens that are invalid, expired, older than SESSION_MAX_DAYS, or from a session
+    generation the user has left by logging out. Tokens without `gen` count as generation 0.
+    """
+    if token is None:
+        return None
+    try:
+        claims = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM],
+            options={"require": ["exp", "sub", "auth_time"]},
+        )
+        user_id = int(claims["sub"])
+        signed_in_at = int(claims["auth_time"])
+        generation = int(claims.get("gen", 0))
+    except (jwt.PyJWTError, ValueError, TypeError):
+        return None
+
+    session_ends = signed_in_at + SESSION_MAX_DAYS * 24 * 60 * 60
+    if datetime.now(timezone.utc).timestamp() >= session_ends:
+        return None
+
+    user = db.query(models.User).filter(models.User.id == user_id).first()
+    if user is None or generation != session_generations.current(db, user.id):
+        return None
+    return user, claims
 
 
 def get_current_user(
@@ -150,36 +184,14 @@ def get_current_user(
     db: Session = Depends(get_db)
 ):
     """Return the user the session cookie belongs to, or raise 401; renews an active session."""
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Could not validate credentials",
-    )
-
-    if token is None:
-        raise credentials_exception
-
-    try:
-        payload = jwt.decode(
-            token,
-            SECRET_KEY,
-            algorithms=[ALGORITHM],
-            options={"require": ["exp", "sub", "auth_time"]},
+    session = active_session(db, token)
+    if session is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Could not validate credentials",
         )
-        user_id = int(payload["sub"])
-        signed_in_at = int(payload["auth_time"])
-    except (jwt.PyJWTError, ValueError, TypeError):
-        raise credentials_exception
-
-    session_ends = signed_in_at + SESSION_MAX_DAYS * 24 * 60 * 60
-    if datetime.now(timezone.utc).timestamp() >= session_ends:
-        raise credentials_exception
-
-    user = db.query(models.User).filter(models.User.id == user_id).first()
-
-    if user is None:
-        raise credentials_exception
-
-    renew_session_if_half_over(response, payload)
+    user, claims = session
+    renew_session_if_half_over(response, claims)
     return user
 
 
@@ -315,13 +327,25 @@ def github_callback(
     user = save_github_user(db, github_user, tokens)
 
     response = redirect_after_sign_in(f"{FRONTEND_URL}/")
-    set_session_cookie(response, create_access_token(data={"sub": str(user.id)}))
+    claims = {"sub": str(user.id), "gen": session_generations.current(db, user.id)}
+    set_session_cookie(response, create_access_token(data=claims))
     return response
 
 
 @app.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-def logout(response: Response):
-    """End the session by deleting the session cookie."""
+def logout(
+    response: Response,
+    token: str | None = Depends(session_cookie),
+    db: Session = Depends(get_db),
+):
+    """Log the user out on every device: end all their sessions, delete their GitHub tokens
+    and the session cookie. Without a valid session only the cookie is deleted.
+    """
+    session = active_session(db, token)
+    if session is not None:
+        user, _ = session
+        session_generations.advance(db, user.id)
+        github_tokens.forget_tokens(db, user)
     clear_session_cookie(response)
 
 
