@@ -34,10 +34,11 @@ class BodySizeLimit:
             message = await receive()
             if message["type"] == "http.disconnect":
                 return
-            body += message.get("body", b"")
-            if len(body) > self.max_bytes:
+            chunk = message.get("body", b"")
+            if len(body) + len(chunk) > self.max_bytes:
                 await _too_large(scope, receive, send)
                 return
+            body += chunk
             if not message.get("more_body", False):
                 break
 
