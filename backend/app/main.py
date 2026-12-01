@@ -37,6 +37,7 @@ from . import (
 from .config import (
     ACCESS_TOKEN_EXPIRE_MINUTES,
     ALGORITHM,
+    API_DOCS,
     COOKIE_SECURE,
     CORS_ORIGINS,
     DEFAULT_GITHUB_API_URL,
@@ -57,7 +58,15 @@ if (GITHUB_URL, GITHUB_API_URL) != (DEFAULT_GITHUB_URL, DEFAULT_GITHUB_API_URL):
 
 models.Base.metadata.create_all(bind=engine)
 
-app = FastAPI(root_path=ROOT_PATH)
+
+def api_docs_urls(enabled: bool) -> dict[str, str | None]:
+    """FastAPI's URLs for the API reference; all None turns its routes off."""
+    if enabled:
+        return {"docs_url": "/docs", "redoc_url": "/redoc", "openapi_url": "/openapi.json"}
+    return {"docs_url": None, "redoc_url": None, "openapi_url": None}
+
+
+app = FastAPI(root_path=ROOT_PATH, **api_docs_urls(API_DOCS))
 
 # Added before CORS so that CORS wraps it and the 413 carries the CORS headers.
 app.add_middleware(body_limit.BodySizeLimit)

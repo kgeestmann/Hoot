@@ -43,6 +43,7 @@ Caddy (`deploy/Caddyfile`) sends HSTS, `X-Content-Type-Options: nosniff`, `X-Fra
 - `script-src 'self'` allows no inline scripts. The production build therefore turns off Angular's critical-CSS inlining (`inlineCritical: false` in `frontend/angular.json`), which would otherwise add an inline script that switches the stylesheet on.
 - `style-src` also allows `'unsafe-inline'`, because Angular Material adds `<style>` elements at runtime. Inline styles can't run code.
 - Signing in is a link to `/api/auth/github/login`, a navigation that the CSP doesn't restrict, so the redirect to GitHub keeps working.
+- The headers also apply to `/api/*`. The backend only answers JSON there, because `API_DOCS=false` turns off FastAPI's API reference, whose pages would need the CDN and inline scripts.
 
 A new external source (a CDN, an analytics script, images from GitHub) is blocked until the CSP allows it, which is intended: see "Privacy" below.
 
@@ -54,6 +55,7 @@ FastAPI reads a request's whole body before it checks the session, so a body of 
 
 - **No third-party requests from the frontend:** fonts (Roboto via `@fontsource`) and icons (Material Symbols as SVG paths in `icons.ts`) are self-hosted. Loading them from Google's CDN would send every visitor's IP address to Google.
 - The sidebar shows the login's initial instead of the GitHub avatar, which would load from GitHub's servers.
+- FastAPI's API reference (`/docs`) loads its scripts from a CDN and lists every route to anyone. The Docker setup turns it off (`API_DOCS=false`); it is only meant for local development.
 - The team view has no metrics per person: [specs/team-view.md](specs/team-view.md).
 
 ## Dependencies

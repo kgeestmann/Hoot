@@ -1,6 +1,6 @@
 # API
 
-The backend's routes and what they return. With the backend running, FastAPI's built-in reference (every schema, try-it-out) is at `http://localhost:8000/docs`. The Pydantic models are in `backend/app/schemas.py`.
+The backend's routes and what they return. With the backend running, FastAPI's built-in reference (every schema, try-it-out) is at `http://localhost:8000/docs`; the Docker setup turns it off (`API_DOCS`, [configuration.md](configuration.md)). The Pydantic models are in `backend/app/schemas.py`.
 
 All routes except the first four need a valid session cookie (`hoot_session`) and answer `401` without one. Every route answers `413` to a request body over 256 KiB, before the session is checked. Routes that ask GitHub answer:
 
