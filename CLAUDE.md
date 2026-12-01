@@ -97,3 +97,4 @@ Gotchas for the review workflow:
 
 - It does not review PRs that change `.github/workflows/claude*.yml`, because the action only runs when the workflow file matches `main`.
 - It skips PRs that Claude has already commented on. Use `@claude` to get a re-review.
+- It skips Dependabot's PRs, which get no repository secrets. Those PRs need no issue; how to handle them is in `CONTRIBUTING.md` ("Dependency updates").
