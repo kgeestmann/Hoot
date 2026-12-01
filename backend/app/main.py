@@ -22,6 +22,7 @@ from fastapi.security import APIKeyCookie
 from sqlalchemy.orm import Session
 
 from . import (
+    body_limit,
     github,
     github_tokens,
     item_states,
@@ -57,6 +58,8 @@ models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI(root_path=ROOT_PATH)
 
+# Added before CORS so that CORS wraps it and the 413 carries the CORS headers.
+app.add_middleware(body_limit.BodySizeLimit)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
