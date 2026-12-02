@@ -2,7 +2,7 @@
 
 The backend's routes and what they return. With the backend running, FastAPI's built-in reference (every schema, try-it-out) is at `http://localhost:8000/docs`; the Docker setup turns it off (`API_DOCS`, [configuration.md](configuration.md)). The Pydantic models are in `backend/app/schemas.py`.
 
-All routes except the first four need a valid session cookie (`hoot_session`) and answer `401` without one. Every route answers `413` to a request body over 256 KiB, before the session is checked, and `429` with a `Retry-After` header (seconds) once a client address sent too many requests in the current minute: 20 to `/auth/github/*`, 600 to the other routes ([security.md](security.md#rate-limits)). Routes that ask GitHub answer:
+All routes except the first four need a valid session cookie (`hoot_session`) and answer `401` without one. A request body over 256 KiB gets `413`, before the session is checked: on every route when `Content-Length` says so, otherwise on the routes that read a body ([security.md](security.md#request-size)). Every route answers `429` with a `Retry-After` header (seconds) once a client address sent too many requests in the current minute: 20 to `/auth/github/*`, 600 to the other routes ([security.md](security.md#rate-limits)). Routes that ask GitHub answer:
 
 - `401` and clear the session cookie when the user's GitHub tokens can't be renewed ([architecture.md](architecture.md#calls-to-github-on-the-users-behalf))
 - `502` when GitHub can't be reached or answers with an error
