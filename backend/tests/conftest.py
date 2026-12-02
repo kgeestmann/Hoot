@@ -21,11 +21,17 @@ os.environ["TOKEN_ENCRYPTION_KEY"] = "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMD
 import httpx
 from fastapi.testclient import TestClient
 
-from backend.app import models
+from backend.app import models, rate_limit
 from backend.app.crypto import encrypt_token
 from backend.app.database import SessionLocal, engine
 from backend.app.main import app, get_github_client
 from backend.tests.fake_github import FakeGitHub
+
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limits():
+    """Every test starts with no requests counted, since all of them come from one test client."""
+    rate_limit.reset()
 
 
 @pytest.fixture

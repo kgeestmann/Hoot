@@ -47,6 +47,20 @@ Caddy (`deploy/Caddyfile`) sends HSTS, `X-Content-Type-Options: nosniff`, `X-Fra
 
 A new external source (a CDN, an analytics script, images from GitHub) is blocked until the CSP allows it, which is intended: see "Privacy" below.
 
+## Rate limits
+
+`rate_limit.py` counts requests per client address in fixed one-minute windows and answers `429` with `Retry-After` beyond the limit, before the body is read or the session checked:
+
+| Routes | Per address and minute | Why |
+| --- | --- | --- |
+| `/auth/github/*` | 20 | Signing in takes two requests, and every callback makes the backend send a token request to GitHub with Hoot's client secret. Looping the callback could get Hoot's app throttled by GitHub, so nobody could sign in. |
+| Everything else | 600 | A page load makes a handful of requests; the limit stops a client from flooding the backend, while a team behind one address stays far below it. |
+
+- **The address** is the visitor's: Caddy replaces `X-Forwarded-For` with the address it sees, and uvicorn (`--proxy-headers`) reads it. Behind a NAT, everyone shares one address and one count.
+- **IPv6** addresses count per `/64`, the block one connection usually gets, so a client can't dodge the limit by switching addresses within it. IPv4 addresses written as IPv6 (`::ffff:…`) count as IPv4.
+- **In memory:** the counts live in the one backend process and start over on a restart. Only the current window is kept.
+- The limits are constants in `rate_limit.py` (`SIGN_IN`, `API`).
+
 ## Request size
 
 FastAPI reads a request's whole body before it checks the session, so a body of any size would end up in memory, even without signing in. `body_limit.py` reads the body first and answers `413` once it grows past 256 KiB. A larger `Content-Length` is refused without reading anything, and bodies without one are counted as they arrive. In the Docker setup Caddy applies the same limit before the request reaches the backend. The largest body the frontend sends, the overview filters at their limits, is about 130 KB.
