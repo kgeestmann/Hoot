@@ -63,7 +63,9 @@ A new external source (a CDN, an analytics script, images from GitHub) is blocke
 
 ## Request size
 
-FastAPI reads a request's whole body before it checks the session, so a body of any size would end up in memory, even without signing in. `body_limit.py` reads the body first and answers `413` once it grows past 256 KiB. A larger `Content-Length` is refused without reading anything, and bodies without one are counted as they arrive. In the Docker setup Caddy applies the same limit before the request reaches the backend. The largest body the frontend sends, the overview filters at their limits, is about 130 KB.
+FastAPI reads a request's whole body before it checks the session, so without a limit a body of any size would end up in memory, even without signing in. The app is created with `max_body_size` (`MAX_BODY_BYTES`, 256 KiB, in `main.py`), Starlette's built-in limit: a larger `Content-Length` is refused with `413` without reading anything, and bodies without one are counted as they arrive and refused once they pass the limit. Because FastAPI reads the body before it resolves dependencies, the `413` comes before the session check. In the Docker setup Caddy applies the same limit before the request reaches the backend. The largest body the frontend sends, the overview filters at their limits, is about 130 KB.
+
+The `413` for a too large `Content-Length` is plain text without CORS headers, because Starlette answers it outside the app's middleware; a body that only turns out too large while it is read gets FastAPI's JSON error with CORS headers. That difference doesn't reach the frontend: it never sends such bodies, and in production it shares the backend's origin.
 
 ## Privacy
 

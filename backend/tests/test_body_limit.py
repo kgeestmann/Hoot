@@ -1,7 +1,6 @@
 import json
 
-from backend.app.body_limit import MAX_BODY_BYTES
-from backend.app.main import SESSION_COOKIE_NAME, create_access_token
+from backend.app.main import MAX_BODY_BYTES, SESSION_COOKIE_NAME, create_access_token
 
 JSON_HEADERS = {"Content-Type": "application/json"}
 
@@ -18,7 +17,6 @@ def test_a_body_over_the_limit_is_refused_before_the_session_check(client):
     response = put_filters_raw(client, b"x" * (MAX_BODY_BYTES + 1))
 
     assert response.status_code == 413
-    assert response.json() == {"detail": "The request body is too large."}
 
 
 def test_a_body_without_content_length_is_counted(client):
@@ -62,12 +60,7 @@ def test_the_largest_filters_fit_under_the_limit(client, user):
     assert len(response.json()["hidden"]) == 500
 
 
-def test_the_refusal_carries_cors_headers_for_the_frontend(client):
-    response = put_filters_raw(
-        client,
-        b"x" * (MAX_BODY_BYTES + 1),
-        headers={**JSON_HEADERS, "Origin": "http://localhost:4200"},
-    )
+def test_a_route_without_a_body_refuses_one_announced_over_the_limit(client):
+    response = client.request("GET", "/", content=b"x" * (MAX_BODY_BYTES + 1))
 
     assert response.status_code == 413
-    assert response.headers["access-control-allow-origin"] == "http://localhost:4200"

@@ -16,7 +16,7 @@
 
 	# The backend runs with ROOT_PATH=/api, so the prefix is stripped here.
 	handle_path /api/* {
-		# The backend's own limit (backend/app/body_limit.py), so oversized bodies stop here.
+		# The backend's own limit (MAX_BODY_BYTES in backend/app/main.py), so oversized bodies stop here.
 		request_body {
 			max_size 256KiB
 		}

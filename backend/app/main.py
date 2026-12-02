@@ -22,7 +22,6 @@ from fastapi.security import APIKeyCookie
 from sqlalchemy.orm import Session
 
 from . import (
-    body_limit,
     github,
     github_tokens,
     item_states,
@@ -67,11 +66,17 @@ def api_docs_urls(enabled: bool) -> dict[str, str | None]:
     return {"docs_url": None, "redoc_url": None, "openapi_url": None}
 
 
-app = FastAPI(root_path=ROOT_PATH, **api_docs_urls(API_DOCS))
+# The largest body the frontend sends is PUT /overview/filters at its limits: 500 owners or
+# repositories and 100 labels, about 130 KB even with every label character escaped.
+# Caddy has the same limit (deploy/Caddyfile).
+MAX_BODY_BYTES = 256 * 1024
 
-# The last one added runs first: CORS, then the rate limit (before any body is read), then the
-# body limit. CORS wraps the others, so their 429 and 413 carry the CORS headers.
-app.add_middleware(body_limit.BodySizeLimit)
+# max_body_size: Starlette answers 413 once a body grows past it while being read. FastAPI reads
+# the body before it resolves dependencies, so this comes before the session check.
+app = FastAPI(root_path=ROOT_PATH, max_body_size=MAX_BODY_BYTES, **api_docs_urls(API_DOCS))
+
+# The last one added runs first: CORS, then the rate limit. CORS wraps it, so a 429 carries the
+# CORS headers.
 app.add_middleware(rate_limit.RateLimit)
 app.add_middleware(
     CORSMiddleware,
