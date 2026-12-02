@@ -21,7 +21,7 @@ Two containers from `docker-compose.yml`:
 
 Frontend and backend share one origin, so the session cookie works without extra setup and the browser makes no cross-origin requests. The production build of the frontend calls `/api` (`frontend/src/app/api.production.ts`).
 
-The backend runs as **one process**: refreshing a user's GitHub token is serialised within a process, and SQLite suits one writer. That is plenty for a team.
+The backend runs as **one process**: refreshing a user's GitHub token is serialised within a process, the rate limits ([security.md](security.md#rate-limits)) are counted in its memory, and SQLite suits one writer. That is plenty for a team.
 
 ## Requirements
 

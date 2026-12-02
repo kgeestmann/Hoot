@@ -12,6 +12,7 @@ FastAPI, SQLAlchemy on SQLite, Pydantic v2, PyJWT, httpx (calls to GitHub), cryp
 | --- | --- |
 | `main.py` | The app: CORS, JWT creation and validation, the GitHub sign-in flow, every route, and the exception handlers. Runnable directly (`python backend/app/main.py`) with reload. |
 | `body_limit.py` | `BodySizeLimit`: middleware that answers `413` to request bodies over 256 KiB before any route or dependency reads them. |
+| `rate_limit.py` | `RateLimit`: middleware that answers `429` once a client address exceeds its requests per minute (20 for `/auth/github/*`, 600 otherwise), counted in memory by `FixedWindowCounter`. |
 | `config.py` | Loads `.env` and holds every setting. Required settings raise at import, so the app doesn't start half-configured. |
 | `database.py` | Engine (`check_same_thread=False`, because FastAPI runs requests in a thread pool), `SessionLocal` per request, `Base`. |
 | `models.py` | SQLAlchemy models: `User`, `HiddenScope`, `ShownLabel`. |

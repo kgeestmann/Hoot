@@ -31,6 +31,7 @@ from . import (
     org_overview,
     overview,
     overview_filters,
+    rate_limit,
     schemas,
     session_generations,
 )
@@ -68,8 +69,10 @@ def api_docs_urls(enabled: bool) -> dict[str, str | None]:
 
 app = FastAPI(root_path=ROOT_PATH, **api_docs_urls(API_DOCS))
 
-# Added before CORS so that CORS wraps it and the 413 carries the CORS headers.
+# The last one added runs first: CORS, then the rate limit (before any body is read), then the
+# body limit. CORS wraps the others, so their 429 and 413 carry the CORS headers.
 app.add_middleware(body_limit.BodySizeLimit)
+app.add_middleware(rate_limit.RateLimit)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
