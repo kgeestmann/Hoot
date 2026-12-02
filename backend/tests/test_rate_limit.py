@@ -2,6 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.app import rate_limit
+from backend.app.body_limit import MAX_BODY_BYTES
 from backend.app.main import app
 from backend.app.rate_limit import FixedWindowCounter, client_key
 
@@ -108,6 +109,18 @@ def test_the_rest_of_the_api_is_limited_too(client, monkeypatch):
     monkeypatch.setattr(rate_limit.API, "limit", 3)
     for _ in range(3):
         assert client.get("/").status_code == 200
+
+    assert client.get("/").status_code == 429
+
+
+@pytest.mark.parametrize("chunked", [False, True])
+def test_oversized_bodies_count_toward_the_limit(client, monkeypatch, chunked):
+    monkeypatch.setattr(rate_limit.API, "limit", 2)
+    oversized = b"x" * (MAX_BODY_BYTES + 1)
+    for _ in range(2):
+        content = iter([oversized]) if chunked else oversized
+        response = client.put("/overview/filters", content=content, headers={"Content-Type": "application/json"})
+        assert response.status_code == 413
 
     assert client.get("/").status_code == 429
 

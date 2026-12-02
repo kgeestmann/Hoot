@@ -62,6 +62,15 @@ def test_the_largest_filters_fit_under_the_limit(client, user):
     assert len(response.json()["hidden"]) == 500
 
 
+def test_a_refused_request_does_not_reach_its_route(client, user):
+    sign_in_as(client, user["id"])
+
+    response = client.post("/logout", content=b"x" * (MAX_BODY_BYTES + 1))
+
+    assert response.status_code == 413
+    assert client.get("/profile").status_code == 200
+
+
 def test_the_refusal_carries_cors_headers_for_the_frontend(client):
     response = put_filters_raw(
         client,

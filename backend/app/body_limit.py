@@ -14,6 +14,9 @@ class BodySizeLimit:
 
     FastAPI reads the whole body before it checks the session, so without this an
     unauthenticated request could make the backend buffer any amount of data.
+
+    Not FastAPI's `max_body_size`: that one lets a route which reads no body run (an oversized
+    POST /logout would still log out) and only swaps its response for 413 (#194).
     """
 
     def __init__(self, app: ASGIApp, max_bytes: int = MAX_BODY_BYTES) -> None:
